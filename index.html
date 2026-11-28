@@ -1,0 +1,1246 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e293b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>ЭлектроСервис — Учёт заказов</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warn: #d97706;
+      --nav-h: 64px;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.4;
+      padding-bottom: calc(var(--nav-h) + 20px);
+    }
+    header.topbar {
+      position: sticky; top: 0; z-index: 20; background: #1e293b; color: #fff;
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    header.topbar h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .screen { display: none; padding: 12px; max-width: 640px; margin: 0 auto; }
+    .screen.active { display: block; }
+
+    /* Inputs & Buttons */
+    input, textarea, select {
+      width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 10px;
+      font-size: 16px; background: #fff; color: var(--text); font-family: inherit;
+    }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); }
+    label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 10px 0 4px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 48px; padding: 10px 16px; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { min-height: 38px; padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+    .btn-block { width: 100%; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+
+    /* Chips */
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto; padding: 8px 14px; border-radius: 20px; border: 1.5px solid var(--border);
+      background: #fff; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Cards */
+    .card {
+      background: var(--surface); border-radius: var(--radius); padding: 14px;
+      margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0;
+    }
+    .order-card { cursor: pointer; }
+    .order-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .order-title { font-weight: 700; font-size: 16px; }
+    .order-sub { color: var(--muted); font-size: 14px; margin: 6px 0; }
+    .order-foot { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); border-top: 1px solid #f1f5f9; padding-top: 8px; margin-top: 6px; }
+    .price-tag { font-weight: 700; color: var(--text); font-size: 15px; }
+
+    /* Status Badges */
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 12px;
+      font-weight: 700; white-space: nowrap;
+    }
+    .st-new { background: #dbeafe; color: #1e40af; }
+    .st-diag { background: #f3e8ff; color: #6b21a8; }
+    .st-wait_client { background: #ffedd5; color: #9a3412; }
+    .st-work { background: #fef3c7; color: #92400e; }
+    .st-wait_part { background: #fee2e2; color: #991b1b; }
+    .st-ready { background: #dcfce7; color: #166534; }
+    .st-done { background: #e2e8f0; color: #334155; }
+
+    /* Bottom Nav & FAB */
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-h); z-index: 30;
+      background: #fff; border-top: 1px solid var(--border); display: flex;
+    }
+    nav.bottom-nav button {
+      flex: 1; border: none; background: none; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 600;
+      color: var(--muted); cursor: pointer; padding: 4px;
+    }
+    nav.bottom-nav button.active { color: var(--primary); }
+    nav.bottom-nav button span.ico { font-size: 20px; line-height: 1; }
+    .fab {
+      position: fixed; right: 16px; bottom: calc(var(--nav-h) + 16px); z-index: 25;
+      width: 58px; height: 58px; border-radius: 50%; background: var(--primary); color: #fff;
+      border: none; font-size: 30px; font-weight: 400; box-shadow: 0 4px 12px rgba(37,99,235,0.45);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Fullscreen Modal / Detail View */
+    .overlay-page {
+      position: fixed; inset: 0; z-index: 40; background: var(--bg);
+      display: none; flex-direction: column;
+    }
+    .overlay-page.open { display: flex; }
+    .overlay-body { flex: 1; overflow-y: auto; padding: 12px; padding-bottom: 90px; max-width: 640px; width: 100%; margin: 0 auto; }
+    .overlay-footer {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border);
+      padding: 10px 12px; display: flex; gap: 8px; z-index: 45;
+    }
+
+    /* Inner Tabs */
+    .tabs { display: flex; background: #fff; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+    .tabs button {
+      flex: 1; padding: 12px 4px; border: none; background: none; font-size: 13px;
+      font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer;
+    }
+    .tabs button.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Bottom Sheet */
+    .sheet-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 60;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .sheet {
+      background: #fff; width: 100%; max-width: 640px; border-radius: 20px 20px 0 0;
+      padding: 16px; max-height: 80vh; overflow-y: auto;
+    }
+    .sheet h3 { margin: 0 0 12px; font-size: 17px; }
+
+    /* Photos & Checkboxes */
+    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .photo-item { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #e2e8f0; }
+    .photo-item img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+    .photo-del {
+      position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%;
+      background: rgba(0,0,0,0.65); color: #fff; border: none; font-size: 14px; cursor: pointer;
+    }
+    .check-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f1f5f9;
+    }
+    .check-row input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 auto; margin: 0; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .kpi { background: #fff; padding: 14px; border-radius: var(--radius); border: 1px solid #e2e8f0; }
+    .kpi.full { grid-column: 1 / -1; background: #ecfdf5; border-color: #a7f3d0; }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    details summary {
+      padding: 12px; background: #e2e8f0; border-radius: 10px; font-weight: 600;
+      cursor: pointer; margin-top: 12px; list-style: none;
+    }
+    .toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 100;
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 24px;
+      font-size: 14px; font-weight: 600; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .img-viewer {
+      position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.92);
+      display: none; align-items: center; justify-content: center; padding: 12px;
+    }
+    .img-viewer.open { display: flex; }
+    .img-viewer img { max-width: 100%; max-height: 90vh; border-radius: 8px; }
+  </style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+<div id="imgViewer" class="img-viewer" onclick="this.classList.remove('open')"><img id="imgViewerSrc" src="" alt="" /></div>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <h1 id="topTitle">Заказы</h1>
+  <span id="topCount" class="muted" style="color:#cbd5e1;"></span>
+</header>
+
+<!-- SCREEN 1: ORDERS -->
+<section id="scr-orders" class="screen active">
+  <input id="searchInput" type="search" placeholder="Поиск: #номер, телефон, имя, модель..." oninput="renderOrders()" />
+  <div class="chips" id="statusFilters"></div>
+  <div id="ordersList"></div>
+</section>
+
+<!-- SCREEN 2: PURCHASES -->
+<section id="scr-purchases" class="screen">
+  <div class="card">
+    <div class="row">
+      <input id="newBuyName" type="text" placeholder="Добавить деталь в список..." />
+      <button class="btn btn-primary" style="flex:0 0 auto;" onclick="addManualPurchase()">+</button>
+    </div>
+  </div>
+  <div id="purchasesList"></div>
+</section>
+
+<!-- SCREEN 3: FINANCES -->
+<section id="scr-finance" class="screen">
+  <div class="chips" id="finPeriods">
+    <button class="chip active" onclick="setFinPeriod('week', this)">Неделя</button>
+    <button class="chip" onclick="setFinPeriod('month', this)">Месяц</button>
+    <button class="chip" onclick="setFinPeriod('all', this)">Всё время</button>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi full">
+      <div class="kpi-label">Чистая прибыль (выданные/оплаченные)</div>
+      <div class="kpi-val" id="finProfit" style="color:var(--success)">0 ₽</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Оборот</div>
+      <div class="kpi-val" id="finRev">0 ₽</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Закупка запчастей</div>
+      <div class="kpi-val" id="finCost" style="color:var(--danger)">0 ₽</div>
+    </div>
+  </div>
+  <div id="finOrdersList"></div>
+</section>
+
+<!-- SCREEN 4: SETTINGS -->
+<section id="scr-settings" class="screen">
+  <div class="card">
+    <h3 style="margin-top:0;">Шаблоны работ (пресеты)</h3>
+    <div class="row" style="margin-bottom:8px;">
+      <input id="presetName" type="text" placeholder="Название работы" style="flex:2" />
+      <input id="presetPrice" type="number" placeholder="Цена ₽" style="flex:1" />
+    </div>
+    <button class="btn btn-primary btn-block btn-sm" onclick="addPreset()">+ Добавить шаблон</button>
+    <div id="presetsList" style="margin-top:10px;"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Резервное копирование</h3>
+    <p class="muted">Сохраняйте файл бэкапа раз в неделю (например, в «Избранное» Telegram), чтобы не потерять базу.</p>
+    <button class="btn btn-primary btn-block" onclick="exportBackup()" style="margin-bottom:8px;">⬇ Скачать бэкап (JSON)</button>
+    <label class="btn btn-outline btn-block" style="margin:0; cursor:pointer;">
+      ⬆ Восстановить из файла
+      <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
+    </label>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Данные</h3>
+    <button class="btn btn-outline btn-block" style="color:var(--danger); border-color:#fecaca;" onclick="resetAllData()">Очистить всю базу</button>
+  </div>
+</section>
+
+<!-- FAB -->
+<button id="fabAdd" class="fab" onclick="openIntake()">+</button>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="active" onclick="switchScreen('orders', this)"><span class="ico">📋</span>Заказы</button>
+  <button onclick="switchScreen('purchases', this)"><span class="ico">🛒</span>Закупки</button>
+  <button onclick="switchScreen('finance', this)"><span class="ico">💰</span>Финансы</button>
+  <button onclick="switchScreen('settings', this)"><span class="ico">⚙️</span>Настройки</button>
+</nav>
+
+<!-- OVERLAY: QUICK INTAKE -->
+<div id="pageIntake" class="overlay-page">
+  <header class="topbar">
+    <h1>Новый заказ</h1>
+    <button class="btn btn-sm" style="background:rgba(255,255,255,0.15); color:#fff;" onclick="closeIntake()">Закрыть</button>
+  </header>
+  <div class="overlay-body">
+    <div class="card">
+      <label>Имя клиента *</label>
+      <input id="inName" type="text" placeholder="Например: Алексей" oninput="saveDraft()" />
+      <label>Телефон *</label>
+      <input id="inPhone" type="tel" placeholder="+7 999 000-00-00" oninput="saveDraft()" />
+
+      <label>Тип техники</label>
+      <div class="chips" id="inTypeChips">
+        <button type="button" class="chip active" onclick="selectType('Самокат', this)">Самокат</button>
+        <button type="button" class="chip" onclick="selectType('Велосипед', this)">Велосипед</button>
+        <button type="button" class="chip" onclick="selectType('АКБ', this)">АКБ</button>
+        <button type="button" class="chip" onclick="selectType('Моноколесо', this)">Моноколесо</button>
+        <button type="button" class="chip" onclick="selectType('Другое', this)">Другое</button>
+      </div>
+
+      <label>Модель *</label>
+      <input id="inModel" type="text" placeholder="Kugoo M4 Pro / Кастом 72V" oninput="saveDraft()" />
+
+      <label>Жалоба со слов клиента</label>
+      <textarea id="inComplaint" rows="3" placeholder="Не включается, просадка под нагрузкой..." oninput="saveDraft()"></textarea>
+
+      <label>Предварительная оценка (₽)</label>
+      <div class="row">
+        <input id="inEstimate" type="number" placeholder="0" oninput="saveDraft()" />
+        <label style="display:flex; align-items:center; gap:6px; margin:0; flex:0 0 auto;">
+          <input id="inDiagOnly" type="checkbox" style="width:20px; height:20px;" onchange="saveDraft()" /> Диагностика
+        </label>
+      </div>
+
+      <label>Фото при приёмке (автосжатие)</label>
+      <label class="btn btn-outline btn-block" style="margin:0; cursor:pointer;">
+        📷 Сделать / выбрать фото
+        <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleIntakePhoto(event)" />
+      </label>
+      <div id="inPhotoGrid" class="photo-grid"></div>
+
+      <details>
+        <summary>▸ Технические детали и комплектность</summary>
+        <div style="padding-top:8px;">
+          <div class="row">
+            <div>
+              <label>Напряжение</label>
+              <select id="inVoltage" onchange="saveDraft()">
+                <option value="">Не указано</option>
+                <option value="36V">36V</option>
+                <option value="48V">48V</option>
+                <option value="52V">52V</option>
+                <option value="60V">60V</option>
+                <option value="72V">72V</option>
+                <option value="Другое">Другое</option>
+              </select>
+            </div>
+            <div>
+              <label>Серийник / VIN</label>
+              <input id="inSerial" type="text" placeholder="S/N" oninput="saveDraft()" />
+            </div>
+          </div>
+          <label>Комплектность</label>
+          <div class="check-row"><input type="checkbox" id="cmpCharger" onchange="saveDraft()" /><span>Зарядное устройство</span></div>
+          <div class="check-row"><input type="checkbox" id="cmpKeys" onchange="saveDraft()" /><span>Ключи / метка</span></div>
+          <div class="check-row"><input type="checkbox" id="cmpBat" onchange="saveDraft()" /><span>Съёмная АКБ</span></div>
+          <label>Внешнее состояние / заметка</label>
+          <input id="inCondition" type="text" placeholder="Царапины на деке, люфт рулевой..." oninput="saveDraft()" />
+        </div>
+      </details>
+    </div>
+  </div>
+  <div class="overlay-footer">
+    <button class="btn btn-primary btn-block" onclick="createOrder()">Создать заказ</button>
+  </div>
+</div>
+
+<!-- OVERLAY: ORDER DETAILS -->
+<div id="pageDetail" class="overlay-page">
+  <header class="topbar" style="flex-direction:column; align-items:stretch; gap:8px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <button class="btn btn-sm" style="background:rgba(255,255,255,0.15); color:#fff;" onclick="closeDetail()">← Назад</button>
+      <span id="detNumber" style="font-weight:800; font-size:17px;"></span>
+      <span id="detStatusBadge" class="badge" style="cursor:pointer;" onclick="openStatusSheet()"></span>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; font-size:14px;">
+      <strong id="detModel"></strong>
+      <span id="detClient" style="color:#cbd5e1;"></span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="active" onclick="switchDetTab('info', this)">Инфо</button>
+    <button onclick="switchDetTab('money', this)">Смета</button>
+    <button onclick="switchDetTab('media', this)">Фото</button>
+    <button onclick="switchDetTab('close', this)">Выдача</button>
+  </div>
+
+  <div class="overlay-body">
+    <!-- TAB 1: INFO -->
+    <div id="dtab-info" class="tab-pane active">
+      <div class="card">
+        <label style="margin-top:0;">Жалоба клиента</label>
+        <textarea id="detComplaint" rows="2" onchange="updateOrderField('complaint', this.value)"></textarea>
+        <label>Результат диагностики</label>
+        <textarea id="detDiagnosis" rows="3" placeholder="Что реально найдено при вскрытии..." onchange="updateOrderField('diagnosis', this.value)"></textarea>
+        <div class="row">
+          <div>
+            <label>Согласование</label>
+            <select id="detApproved" onchange="updateOrderField('approved', this.value)">
+              <option value="none">Не согласовано</option>
+              <option value="yes">Согласовано</option>
+              <option value="partial">Частично</option>
+            </select>
+          </div>
+          <div>
+            <label>Напряжение</label>
+            <input id="detVoltage" type="text" onchange="updateOrderField('voltage', this.value)" />
+          </div>
+        </div>
+        <label>Серийник / комплектность / состояние</label>
+        <div id="detMetaInfo" class="muted" style="background:#f8fafc; padding:10px; border-radius:8px; margin-top:4px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: ESTIMATE -->
+    <div id="dtab-money" class="tab-pane">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong>Работы</strong>
+          <button class="btn btn-primary btn-sm" onclick="openWorkSheet()">+ Работа</button>
+        </div>
+        <div id="detWorksList"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong>Запчасти и расходники</strong>
+          <button class="btn btn-primary btn-sm" onclick="openPartSheet()">+ Запчасть</button>
+        </div>
+        <div id="detPartsList"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:800; margin-bottom:8px;">
+          <span>Итого к оплате:</span>
+          <span id="detTotalSum">0 ₽</span>
+        </div>
+        <div class="muted" id="detProfitLine" style="margin-bottom:10px;"></div>
+        <div class="row">
+          <div>
+            <label style="margin-top:0;">Предоплата (₽)</label>
+            <input id="detPrepay" type="number" onchange="updateOrderField('prepay', Number(this.value)||0); renderDetailMoney();" />
+          </div>
+          <div>
+            <label style="margin-top:0;">Статус оплаты</label>
+            <select id="detPayStatus" onchange="updateOrderField('payStatus', this.value)">
+              <option value="unpaid">Не оплачено</option>
+              <option value="prepay">Предоплата</option>
+              <option value="paid">Оплачено полностью</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: PHOTOS & NOTES -->
+    <div id="dtab-media" class="tab-pane">
+      <div class="card">
+        <label class="btn btn-primary btn-block" style="margin:0; cursor:pointer;">
+          📷 Добавить фото (автосжатие)
+          <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleDetailPhoto(event)" />
+        </label>
+        <div id="detPhotoGrid" class="photo-grid"></div>
+      </div>
+      <div class="card">
+        <label style="margin-top:0;">Быстрая заметка по ремонту</label>
+        <div class="row">
+          <input id="detNewNote" type="text" placeholder="Например: распиновка Холлов..." />
+          <button class="btn btn-primary" style="flex:0 0 auto;" onclick="addOrderNote()">+</button>
+        </div>
+        <div id="detNotesList" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: HANDOVER -->
+    <div id="dtab-close" class="tab-pane">
+      <div class="card">
+        <strong style="display:block; margin-bottom:6px;">Чек-лист перед выдачей</strong>
+        <div class="check-row"><input type="checkbox" id="chkBrakes" onchange="saveChecklist()" /><span>Тормоза проверены</span></div>
+        <div class="check-row"><input type="checkbox" id="chkLight" onchange="saveChecklist()" /><span>Свет / дисплей / индикация</span></div>
+        <div class="check-row"><input type="checkbox" id="chkCharge" onchange="saveChecklist()" /><span>Зарядка идёт нормально</span></div>
+        <div class="check-row"><input type="checkbox" id="chkComp" onchange="saveChecklist()" /><span>Комплектность возвращена</span></div>
+
+        <label>Гарантия</label>
+        <select id="detWarranty" onchange="updateOrderField('warranty', this.value)">
+          <option value="Без гарантии">Без гарантии</option>
+          <option value="14 дней">14 дней</option>
+          <option value="30 дней">30 дней</option>
+          <option value="90 дней">90 дней</option>
+        </select>
+
+        <button class="btn btn-success btn-block" style="margin-top:14px;" onclick="completeOrder()">✓ Выдать и закрыть заказ</button>
+        <button class="btn btn-outline btn-block" style="margin-top:10px; color:var(--danger); border-color:#fecaca;" onclick="deleteCurrentOrder()">Удалить заказ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay-footer">
+    <a id="btnCall" class="btn btn-outline" style="flex:1;" href="#">📞 Звонок</a>
+    <button class="btn btn-primary" style="flex:1.4;" onclick="openMsgSheet()">💬 Написать</button>
+  </div>
+</div>
+
+<!-- BOTTOM SHEET -->
+<div id="sheetBackdrop" class="sheet-backdrop" onclick="if(event.target===this) closeSheet()">
+  <div id="sheetContent" class="sheet"></div>
+</div>
+
+<script>
+const STATUSES = [
+  { id: 'new', label: 'Принят' },
+  { id: 'diag', label: 'Диагностика' },
+  { id: 'wait_client', label: 'Согласование' },
+  { id: 'work', label: 'В работе' },
+  { id: 'wait_part', label: 'Ждёт запчасть' },
+  { id: 'ready', label: 'Готов' },
+  { id: 'done', label: 'Выдан' }
+];
+
+const DEFAULT_PRESETS = [
+  { name: 'Диагностика электротранспорта', price: 1000 },
+  { name: 'Замена покрышки / камеры', price: 1500 },
+  { name: 'Настройка тормозов', price: 800 },
+  { name: 'Замена разъёма XT60 / XT90', price: 1200 },
+  { name: 'Диагностика и балансировка АКБ', price: 2500 },
+  { name: 'Ремонт / замена контроллера', price: 3000 }
+];
+
+let db;
+let state = { orders: [], purchases: [], presets: [...DEFAULT_PRESETS], nextId: 101 };
+let currentFilter = 'active';
+let currentFinPeriod = 'week';
+let activeOrderId = null;
+let intakeType = 'Самокат';
+let intakePhotoIds = [];
+
+// --- IndexedDB ---
+function initDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('ETransportServiceDB', 1);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('state')) d.createObjectStore('state');
+      if (!d.objectStoreNames.contains('photos')) d.createObjectStore('photos');
+    };
+    req.onsuccess = e => { db = e.target.result; resolve(); };
+    req.onerror = e => reject(e);
+  });
+}
+
+function dbGet(store, key) {
+  return new Promise(res => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).get(key);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => res(null);
+  });
+}
+
+function dbPut(store, key, val) {
+  return new Promise(res => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(val, key);
+    tx.oncomplete = () => res();
+  });
+}
+
+function dbDel(store, key) {
+  return new Promise(res => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).delete(key);
+    tx.oncomplete = () => res();
+  });
+}
+
+async function saveState() {
+  await dbPut('state', 'main', state);
+}
+
+async function loadState() {
+  const saved = await dbGet('state', 'main');
+  if (saved) {
+    state = saved;
+  } else {
+    // 1 демо-заказ при первом запуске
+    state.orders = [{
+      id: 101, createdAt: Date.now(), status: 'work',
+      clientName: 'Дмитрий (пример)', phone: '+79991234567',
+      type: 'Самокат', model: 'Kugoo M4 Pro', voltage: '48V', serial: 'KM4-8821',
+      complaint: 'Отключается под нагрузкой, люфт рулевой',
+      diagnosis: 'Просадка 4-й параллели АКБ, износ колодок',
+      estimate: 3500, diagOnly: false, approved: 'yes',
+      completeness: ['Зарядное'], condition: 'Потёртости на деке',
+      works: [{ name: 'Диагностика и балансировка АКБ', price: 2500, done: true }],
+      parts: [{ name: 'Тормозные колодки', qty: 1, buyPrice: 350, sellPrice: 800 }],
+      prepay: 1000, payStatus: 'prepay',
+      photos: [], notes: [], checklist: {}, warranty: '30 дней'
+    }];
+    state.nextId = 102;
+    await saveState();
+  }
+}
+
+// --- Helpers ---
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.style.display = 'block';
+  clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 2200);
+}
+function fmtMoney(n) { return (Number(n) || 0).toLocaleString('ru-RU') + ' ₽'; }
+function fmtDate(ts) { return new Date(ts).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }); }
+function getStatusObj(id) { return STATUSES.find(s => s.id === id) || STATUSES[0]; }
+function calcOrder(o) {
+  const worksSum = (o.works || []).reduce((s, w) => s + (Number(w.price) || 0), 0);
+  const partsSell = (o.parts || []).reduce((s, p) => s + (Number(p.sellPrice) || 0) * (Number(p.qty) || 1), 0);
+  const partsBuy = (o.parts || []).reduce((s, p) => s + (Number(p.buyPrice) || 0) * (Number(p.qty) || 1), 0);
+  const total = worksSum + partsSell;
+  return { total, partsBuy, profit: total - partsBuy };
+}
+function cleanPhone(p) {
+  let d = (p || '').replace(/\D/g, '');
+  if (d.length === 11 && d.startsWith('8')) d = '7' + d.slice(1);
+  return d;
+}
+
+// --- Image Compression (1280px JPEG 0.75) ---
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 1280;
+        let w = img.width, h = img.height;
+        if (w > max || h > max) {
+          if (w > h) { h = Math.round(h * max / w); w = max; }
+          else { w = Math.round(w * max / h); h = max; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.75));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// --- Navigation ---
+function switchScreen(name, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('scr-' + name).classList.add('active');
+  document.querySelectorAll('nav.bottom-nav button').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const titles = { orders: 'Заказы', purchases: 'Закупки', finance: 'Финансы', settings: 'Настройки' };
+  document.getElementById('topTitle').textContent = titles[name];
+  document.getElementById('fabAdd').style.display = name === 'orders' ? 'flex' : 'none';
+  if (name === 'orders') renderOrders();
+  if (name === 'purchases') renderPurchases();
+  if (name === 'finance') renderFinance();
+  if (name === 'settings') renderSettings();
+}
+
+// --- Screen 1: Orders ---
+function renderFilters() {
+  const filters = [
+    { id: 'active', label: 'В работе' },
+    { id: 'wait_part', label: 'Ждут запчасть' },
+    { id: 'ready', label: 'Готовы' },
+    { id: 'done', label: 'Архив' },
+    { id: 'all', label: 'Все' }
+  ];
+  document.getElementById('statusFilters').innerHTML = filters.map(f =>
+    `<button class="chip ${currentFilter === f.id ? 'active' : ''}" onclick="currentFilter='${f.id}'; renderFilters(); renderOrders();">${f.label}</button>`
+  ).join('');
+}
+
+function renderOrders() {
+  const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+  let list = [...state.orders].sort((a, b) => b.createdAt - a.createdAt);
+
+  if (currentFilter === 'active') list = list.filter(o => o.status !== 'done');
+  else if (currentFilter !== 'all') list = list.filter(o => o.status === currentFilter);
+
+  if (q) {
+    list = list.filter(o =>
+      String(o.id).includes(q) ||
+      (o.clientName || '').toLowerCase().includes(q) ||
+      (o.phone || '').includes(q) ||
+      (o.model || '').toLowerCase().includes(q) ||
+      (o.complaint || '').toLowerCase().includes(q)
+    );
+  }
+
+  document.getElementById('topCount').textContent = list.length + ' шт.';
+  const box = document.getElementById('ordersList');
+  if (!list.length) {
+    box.innerHTML = `<div class="card muted" style="text-align:center; padding:28px;">Заказов нет. Нажмите <b>+</b> внизу, чтобы принять технику.</div>`;
+    return;
+  }
+  box.innerHTML = list.map(o => {
+    const st = getStatusObj(o.status);
+    const sums = calcOrder(o);
+    const displaySum = sums.total > 0 ? fmtMoney(sums.total) : (o.estimate ? '~' + fmtMoney(o.estimate) : 'Оценка');
+    const payIcon = o.payStatus === 'paid' ? '✅' : (o.payStatus === 'prepay' ? '⏳' : '⬜');
+    return `
+      <div class="card order-card" onclick="openDetail(${o.id})">
+        <div class="order-head">
+          <div class="order-title">#${o.id} • ${o.model || o.type}</div>
+          <span class="badge st-${st.id}">${st.label}</span>
+        </div>
+        <div class="order-sub">${o.complaint || 'Без описания'}</div>
+        <div class="order-foot">
+          <span>👤 ${o.clientName || 'Клиент'} • ${fmtDate(o.createdAt)}</span>
+          <span class="price-tag">${payIcon} ${displaySum}</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// --- Intake & Draft Auto-Save ---
+function openIntake() {
+  restoreDraft();
+  document.getElementById('pageIntake').classList.add('open');
+}
+function closeIntake() {
+  document.getElementById('pageIntake').classList.remove('open');
+}
+function selectType(t, btn) {
+  intakeType = t;
+  document.querySelectorAll('#inTypeChips .chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  saveDraft();
+}
+function saveDraft() {
+  const draft = {
+    name: document.getElementById('inName').value,
+    phone: document.getElementById('inPhone').value,
+    type: intakeType,
+    model: document.getElementById('inModel').value,
+    complaint: document.getElementById('inComplaint').value,
+    estimate: document.getElementById('inEstimate').value,
+    diagOnly: document.getElementById('inDiagOnly').checked,
+    voltage: document.getElementById('inVoltage').value,
+    serial: document.getElementById('inSerial').value,
+    cmpCharger: document.getElementById('cmpCharger').checked,
+    cmpKeys: document.getElementById('cmpKeys').checked,
+    cmpBat: document.getElementById('cmpBat').checked,
+    condition: document.getElementById('inCondition').value,
+    photoIds: intakePhotoIds
+  };
+  localStorage.setItem('intake_draft', JSON.stringify(draft));
+}
+async function restoreDraft() {
+  const raw = localStorage.getItem('intake_draft');
+  if (!raw) { intakePhotoIds = []; renderIntakePhotos(); return; }
+  try {
+    const d = JSON.parse(raw);
+    document.getElementById('inName').value = d.name || '';
+    document.getElementById('inPhone').value = d.phone || '';
+    document.getElementById('inModel').value = d.model || '';
+    document.getElementById('inComplaint').value = d.complaint || '';
+    document.getElementById('inEstimate').value = d.estimate || '';
+    document.getElementById('inDiagOnly').checked = !!d.diagOnly;
+    document.getElementById('inVoltage').value = d.voltage || '';
+    document.getElementById('inSerial').value = d.serial || '';
+    document.getElementById('cmpCharger').checked = !!d.cmpCharger;
+    document.getElementById('cmpKeys').checked = !!d.cmpKeys;
+    document.getElementById('cmpBat').checked = !!d.cmpBat;
+    document.getElementById('inCondition').value = d.condition || '';
+    intakeType = d.type || 'Самокат';
+    intakePhotoIds = d.photoIds || [];
+    document.querySelectorAll('#inTypeChips .chip').forEach(c => {
+      c.classList.toggle('active', c.textContent === intakeType);
+    });
+    await renderIntakePhotos();
+  } catch (e) {}
+}
+async function handleIntakePhoto(e) {
+  const file = e.target.files[0]; if (!file) return;
+  saveDraft();
+  const b64 = await compressImage(file);
+  const pid = 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  await dbPut('photos', pid, b64);
+  intakePhotoIds.push(pid);
+  saveDraft();
+  await renderIntakePhotos();
+  e.target.value = '';
+}
+async function renderIntakePhotos() {
+  const grid = document.getElementById('inPhotoGrid');
+  grid.innerHTML = '';
+  for (const pid of intakePhotoIds) {
+    const src = await dbGet('photos', pid);
+    if (!src) continue;
+    const div = document.createElement('div');
+    div.className = 'photo-item';
+    div.innerHTML = `<img src="${src}" onclick="viewImg('${src}')" /><button class="photo-del" onclick="removeIntakePhoto('${pid}')">×</button>`;
+    grid.appendChild(div);
+  }
+}
+async function removeIntakePhoto(pid) {
+  intakePhotoIds = intakePhotoIds.filter(id => id !== pid);
+  await dbDel('photos', pid);
+  saveDraft();
+  renderIntakePhotos();
+}
+async function createOrder() {
+  const name = document.getElementById('inName').value.trim();
+  const phone = document.getElementById('inPhone').value.trim();
+  const model = document.getElementById('inModel').value.trim();
+  if (!name || !model) { toast('Укажите имя клиента и модель'); return; }
+
+  const comp = [];
+  if (document.getElementById('cmpCharger').checked) comp.push('Зарядное');
+  if (document.getElementById('cmpKeys').checked) comp.push('Ключи');
+  if (document.getElementById('cmpBat').checked) comp.push('Съёмная АКБ');
+
+  const order = {
+    id: state.nextId++,
+    createdAt: Date.now(),
+    status: document.getElementById('inDiagOnly').checked ? 'diag' : 'new',
+    clientName: name, phone, type: intakeType, model,
+    complaint: document.getElementById('inComplaint').value.trim(),
+    diagnosis: '',
+    estimate: Number(document.getElementById('inEstimate').value) || 0,
+    voltage: document.getElementById('inVoltage').value,
+    serial: document.getElementById('inSerial').value.trim(),
+    completeness: comp,
+    condition: document.getElementById('inCondition').value.trim(),
+    approved: 'none', works: [], parts: [],
+    prepay: 0, payStatus: 'unpaid',
+    photos: [...intakePhotoIds], notes: [], checklist: {}, warranty: '30 дней'
+  };
+
+  state.orders.push(order);
+  await saveState();
+  localStorage.removeItem('intake_draft');
+  intakePhotoIds = [];
+  ['inName','inPhone','inModel','inComplaint','inEstimate','inSerial','inCondition'].forEach(id => document.getElementById(id).value = '');
+  ['inDiagOnly','cmpCharger','cmpKeys','cmpBat'].forEach(id => document.getElementById(id).checked = false);
+  closeIntake();
+  renderOrders();
+  toast('Заказ #' + order.id + ' создан');
+}
+
+// --- Order Detail ---
+function getActiveOrder() { return state.orders.find(o => o.id === activeOrderId); }
+
+async function openDetail(id) {
+  activeOrderId = id;
+  const o = getActiveOrder(); if (!o) return;
+  document.getElementById('detNumber').textContent = 'Заказ #' + o.id;
+  document.getElementById('detModel').textContent = `${o.type}: ${o.model}`;
+  document.getElementById('detClient').textContent = o.clientName;
+  updateDetStatusBadge(o.status);
+
+  document.getElementById('detComplaint').value = o.complaint || '';
+  document.getElementById('detDiagnosis').value = o.diagnosis || '';
+  document.getElementById('detApproved').value = o.approved || 'none';
+  document.getElementById('detVoltage').value = o.voltage || '';
+  document.getElementById('detMetaInfo').innerHTML = [
+    o.serial ? `<b>S/N:</b> ${o.serial}` : '',
+    o.completeness?.length ? `<b>Комплект:</b> ${o.completeness.join(', ')}` : '',
+    o.condition ? `<b>Состояние:</b> ${o.condition}` : '',
+    `<b>Принят:</b> ${new Date(o.createdAt).toLocaleString('ru-RU')}`
+  ].filter(Boolean).join('<br>');
+
+  document.getElementById('detPrepay').value = o.prepay || 0;
+  document.getElementById('detPayStatus').value = o.payStatus || 'unpaid';
+  document.getElementById('detWarranty').value = o.warranty || '30 дней';
+
+  const chk = o.checklist || {};
+  document.getElementById('chkBrakes').checked = !!chk.brakes;
+  document.getElementById('chkLight').checked = !!chk.light;
+  document.getElementById('chkCharge').checked = !!chk.charge;
+  document.getElementById('chkComp').checked = !!chk.comp;
+
+  document.getElementById('btnCall').href = o.phone ? 'tel:' + o.phone : '#';
+
+  renderDetailMoney();
+  await renderDetailPhotos();
+  renderDetailNotes();
+  switchDetTab('info', document.querySelector('#pageDetail .tabs button'));
+  document.getElementById('pageDetail').classList.add('open');
+}
+
+function closeDetail() {
+  document.getElementById('pageDetail').classList.remove('open');
+  renderOrders();
+}
+
+function updateDetStatusBadge(stId) {
+  const st = getStatusObj(stId);
+  const el = document.getElementById('detStatusBadge');
+  el.className = 'badge st-' + st.id;
+  el.textContent = st.label + ' ▾';
+}
+
+function switchDetTab(name, btn) {
+  document.querySelectorAll('#pageDetail .tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('dtab-' + name).classList.add('active');
+  document.querySelectorAll('#pageDetail .tabs button').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+async function updateOrderField(field, val) {
+  const o = getActiveOrder(); if (!o) return;
+  o[field] = val;
+  await saveState();
+}
+
+function renderDetailMoney() {
+  const o = getActiveOrder(); if (!o) return;
+  const wList = document.getElementById('detWorksList');
+  wList.innerHTML = (o.works || []).length ? o.works.map((w, i) => `
+    <div class="check-row">
+      <input type="checkbox" ${w.done ? 'checked' : ''} onchange="toggleWorkDone(${i}, this.checked)" />
+      <div style="flex:1; ${w.done ? 'text-decoration:line-through; color:var(--muted);' : ''}">${w.name}</div>
+      <strong>${fmtMoney(w.price)}</strong>
+      <button class="btn btn-sm" style="background:none; color:var(--danger); padding:4px;" onclick="removeWork(${i})">✕</button>
+    </div>`).join('') : '<div class="muted">Работы пока не добавлены</div>';
+
+  const pList = document.getElementById('detPartsList');
+  pList.innerHTML = (o.parts || []).length ? o.parts.map((p, i) => `
+    <div class="check-row">
+      <div style="flex:1;">
+        <div>${p.name} × ${p.qty || 1}</div>
+        <div class="muted" style="font-size:12px;">Закупка: ${fmtMoney((p.buyPrice||0)*(p.qty||1))}</div>
+      </div>
+      <strong>${fmtMoney((p.sellPrice||0)*(p.qty||1))}</strong>
+      <button class="btn btn-sm" style="background:none; color:var(--danger); padding:4px;" onclick="removePart(${i})">✕</button>
+    </div>`).join('') : '<div class="muted">Запчасти не добавлены</div>';
+
+  const s = calcOrder(o);
+  document.getElementById('detTotalSum').textContent = fmtMoney(s.total);
+  document.getElementById('detProfitLine').textContent = `Закупка: ${fmtMoney(s.partsBuy)} • Чистая прибыль: ${fmtMoney(s.profit)}`;
+}
+
+async function toggleWorkDone(i, val) { const o = getActiveOrder(); o.works[i].done = val; await saveState(); renderDetailMoney(); }
+async function removeWork(i) { const o = getActiveOrder(); o.works.splice(i, 1); await saveState(); renderDetailMoney(); }
+async function removePart(i) { const o = getActiveOrder(); o.parts.splice(i, 1); await saveState(); renderDetailMoney(); }
+
+// --- Sheets (Status, Works, Parts, Messages) ---
+function openSheet(html) {
+  document.getElementById('sheetContent').innerHTML = html;
+  document.getElementById('sheetBackdrop').classList.add('open');
+}
+function closeSheet() { document.getElementById('sheetBackdrop').classList.remove('open'); }
+
+function openStatusSheet() {
+  const o = getActiveOrder();
+  openSheet(`<h3>Сменить статус</h3>` + STATUSES.map(s => `
+    <button class="btn btn-outline btn-block" style="margin-bottom:8px; justify-content:space-between;" onclick="setOrderStatus('${s.id}')">
+      <span>${s.label}</span>
+      <span class="badge st-${s.id}">${o.status === s.id ? 'Текущий' : 'Выбрать'}</span>
+    </button>`).join(''));
+}
+async function setOrderStatus(stId) {
+  const o = getActiveOrder(); o.status = stId;
+  if (stId === 'done') o.closedAt = Date.now();
+  await saveState();
+  updateDetStatusBadge(stId);
+  closeSheet();
+  toast('Статус обновлён');
+}
+
+function openWorkSheet() {
+  const presetsHtml = state.presets.map((p, i) => `
+    <button class="btn btn-outline btn-block btn-sm" style="justify-content:space-between; margin-bottom:6px;" onclick="addWorkToOrder('${p.name.replace(/'/g, "\\'")}', ${p.price})">
+      <span>${p.name}</span><strong>${fmtMoney(p.price)}</strong>
+    </button>`).join('');
+  openSheet(`
+    <h3>Добавить работу</h3>
+    <div style="margin-bottom:12px;">${presetsHtml}</div>
+    <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;" />
+    <label style="margin-top:0;">Или введите вручную</label>
+    <input id="cwName" type="text" placeholder="Название работы" style="margin-bottom:8px;" />
+    <input id="cwPrice" type="number" placeholder="Стоимость ₽" style="margin-bottom:10px;" />
+    <button class="btn btn-primary btn-block" onclick="addCustomWork()">Добавить</button>
+  `);
+}
+async function addWorkToOrder(name, price) {
+  const o = getActiveOrder();
+  o.works.push({ name, price: Number(price) || 0, done: false });
+  await saveState(); renderDetailMoney(); closeSheet();
+}
+function addCustomWork() {
+  const n = document.getElementById('cwName').value.trim();
+  const p = Number(document.getElementById('cwPrice').value) || 0;
+  if (!n) return;
+  addWorkToOrder(n, p);
+}
+
+function openPartSheet() {
+  openSheet(`
+    <h3>Добавить запчасть</h3>
+    <label style="margin-top:0;">Название</label>
+    <input id="cpName" type="text" placeholder="Например: BMS 20S 120A" />
+    <div class="row">
+      <div><label>Кол-во</label><input id="cpQty" type="number" value="1" /></div>
+      <div><label>Закупка (₽)</label><input id="cpBuy" type="number" placeholder="0" /></div>
+      <div><label>Клиенту (₽)</label><input id="cpSell" type="number" placeholder="0" /></div>
+    </div>
+    <div class="check-row" style="border:none; margin-top:6px;">
+      <input type="checkbox" id="cpToBuy" /><span>Добавить в список «Закупки»</span>
+    </div>
+    <button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="addPartToOrder()">Добавить</button>
+  `);
+}
+async function addPartToOrder() {
+  const o = getActiveOrder();
+  const name = document.getElementById('cpName').value.trim();
+  if (!name) return;
+  const qty = Number(document.getElementById('cpQty').value) || 1;
+  const buyPrice = Number(document.getElementById('cpBuy').value) || 0;
+  const sellPrice = Number(document.getElementById('cpSell').value) || 0;
+  o.parts.push({ name, qty, buyPrice, sellPrice });
+  if (document.getElementById('cpToBuy').checked) {
+    state.purchases.push({ id: Date.now(), name: `${name} (${qty} шт)`, orderId: o.id, model: o.model, bought: false });
+  }
+  await saveState(); renderDetailMoney(); closeSheet();
+}
+
+function openMsgSheet() {
+  const o = getActiveOrder();
+  const sum = calcOrder(o).total;
+  const stLabel = getStatusObj(o.status).label.toLowerCase();
+  const text = o.status === 'ready'
+    ? `Здравствуйте, ${o.clientName}! Ваш ${o.model} (заказ #${o.id}) готов. Итого к оплате: ${fmtMoney(sum - (o.prepay||0))}.`
+    : `Здравствуйте, ${o.clientName}! По вашему ${o.model} (заказ #${o.id}): статус «${stLabel}». Предварительная сумма: ${fmtMoney(sum || o.estimate)}.`;
+  const ph = cleanPhone(o.phone);
+  openSheet(`
+    <h3>Написать клиенту</h3>
+    <textarea id="msgText" rows="4" style="margin-bottom:10px;">${text}</textarea>
+    <button class="btn btn-success btn-block" style="margin-bottom:8px;" onclick="sendWA('${ph}')">WhatsApp</button>
+    <button class="btn btn-primary btn-block" style="margin-bottom:8px;" onclick="sendTG('${ph}')">Telegram (копирует текст)</button>
+    <button class="btn btn-outline btn-block" onclick="copyMsg()">Просто скопировать текст</button>
+  `);
+}
+function sendWA(ph) {
+  const t = document.getElementById('msgText').value;
+  window.open(`https://wa.me/${ph}?text=${encodeURIComponent(t)}`, '_blank');
+  closeSheet();
+}
+function sendTG(ph) {
+  copyMsg();
+  window.open(`https://t.me/+${ph}`, '_blank');
+  closeSheet();
+}
+function copyMsg() {
+  navigator.clipboard?.writeText(document.getElementById('msgText').value);
+  toast('Текст скопирован');
+}
+
+// --- Detail Photos & Notes ---
+async function handleDetailPhoto(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const o = getActiveOrder();
+  const b64 = await compressImage(file);
+  const pid = 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  await dbPut('photos', pid, b64);
+  o.photos = o.photos || [];
+  o.photos.push(pid);
+  await saveState();
+  await renderDetailPhotos();
+  e.target.value = '';
+}
+async function renderDetailPhotos() {
+  const o = getActiveOrder();
+  const grid = document.getElementById('detPhotoGrid');
+  grid.innerHTML = '';
+  for (const pid of (o.photos || [])) {
+    const src = await dbGet('photos', pid);
+    if (!src) continue;
+    const div = document.createElement('div');
+    div.className = 'photo-item';
+    div.innerHTML = `<img src="${src}" onclick="viewImg('${src}')" /><button class="photo-del" onclick="removeDetailPhoto('${pid}')">×</button>`;
+    grid.appendChild(div);
+  }
+}
+async function removeDetailPhoto(pid) {
+  const o = getActiveOrder();
+  o.photos = o.photos.filter(id => id !== pid);
+  await dbDel('photos', pid);
+  await saveState();
+  renderDetailPhotos();
+}
+function viewImg(src) {
+  document.getElementById('imgViewerSrc').src = src;
+  document.getElementById('imgViewer').classList.add('open');
+}
+async function addOrderNote() {
+  const inp = document.getElementById('detNewNote');
+  const txt = inp.value.trim(); if (!txt) return;
+  const o = getActiveOrder();
+  o.notes = o.notes || [];
+  o.notes.unshift({ ts: Date.now(), text: txt });
+  inp.value = '';
+  await saveState();
+  renderDetailNotes();
+}
+function renderDetailNotes() {
+  const o = getActiveOrder();
+  document.getElementById('detNotesList').innerHTML = (o.notes || []).map(n =>
+    `<div style="padding:8px 0; border-bottom:1px solid #f1f5f9;"><div class="muted" style="font-size:11px;">${new Date(n.ts).toLocaleString('ru-RU')}</div><div>${n.text}</div></div>`
+  ).join('') || '<div class="muted">Заметок пока нет</div>';
+}
+
+// --- Checklist & Close ---
+async function saveChecklist() {
+  const o = getActiveOrder();
+  o.checklist = {
+    brakes: document.getElementById('chkBrakes').checked,
+    light: document.getElementById('chkLight').checked,
+    charge: document.getElementById('chkCharge').checked,
+    comp: document.getElementById('chkComp').checked
+  };
+  await saveState();
+}
+async function completeOrder() {
+  const o = getActiveOrder();
+  o.status = 'done';
+  o.payStatus = 'paid';
+  o.closedAt = Date.now();
+  await saveState();
+  toast('Заказ #' + o.id + ' выдан и закрыт');
+  closeDetail();
+}
+async function deleteCurrentOrder() {
+  if (!confirm('Точно удалить этот заказ?')) return;
+  const o = getActiveOrder();
+  for (const pid of (o.photos || [])) await dbDel('photos', pid);
+  state.orders = state.orders.filter(x => x.id !== o.id);
+  await saveState();
+  toast('Заказ удалён');
+  closeDetail();
+}
+
+// --- Screen 2: Purchases ---
+async function addManualPurchase() {
+  const inp = document.getElementById('newBuyName');
+  const name = inp.value.trim(); if (!name) return;
+  state.purchases.unshift({ id: Date.now(), name, orderId: null, bought: false });
+  inp.value = '';
+  await saveState();
+  renderPurchases();
+}
+function renderPurchases() {
+  const box = document.getElementById('purchasesList');
+  if (!state.purchases.length) {
+    box.innerHTML = '<div class="card muted" style="text-align:center;">Список закупок пуст</div>';
+    return;
+  }
+  box.innerHTML = `<div class="card">` + state.purchases.map((p, i) => `
+    <div class="check-row">
+      <input type="checkbox" ${p.bought ? 'checked' : ''} onchange="togglePurchase(${i}, this.checked)" />
+      <div style="flex:1; ${p.bought ? 'text-decoration:line-through; color:var(--muted);' : ''}">
+        <div><b>${p.name}</b></div>
+        ${p.orderId ? `<div class="muted" style="font-size:12px; color:var(--primary); cursor:pointer;" onclick="openDetail(${p.orderId})">→ Заказ #${p.orderId} (${p.model || ''})</div>` : ''}
+      </div>
+      <button class="btn btn-sm" style="background:none; color:var(--danger);" onclick="delPurchase(${i})">✕</button>
+    </div>`).join('') + `</div>`;
+}
+async function togglePurchase(i, val) { state.purchases[i].bought = val; await saveState(); renderPurchases(); }
+async function delPurchase(i) { state.purchases.splice(i, 1); await saveState(); renderPurchases(); }
+
+// --- Screen 3: Finances ---
+function setFinPeriod(p, btn) {
+  currentFinPeriod = p;
+  document.querySelectorAll('#finPeriods .chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderFinance();
+}
+function renderFinance() {
+  const now = Date.now();
+  const ms = currentFinPeriod === 'week' ? 7 * 86400000 : (currentFinPeriod === 'month' ? 30 * 86400000 : Infinity);
+  const filtered = state.orders.filter(o => (o.status === 'done' || o.payStatus === 'paid') && (now - (o.closedAt || o.createdAt) <= ms));
+
+  let rev = 0, cost = 0;
+  filtered.forEach(o => { const s = calcOrder(o); rev += s.total; cost += s.partsBuy; });
+  document.getElementById('finRev').textContent = fmtMoney(rev);
+  document.getElementById('finCost').textContent = fmtMoney(cost);
+  document.getElementById('finProfit').textContent = fmtMoney(rev - cost);
+
+  document.getElementById('finOrdersList').innerHTML = filtered.length ? filtered.map(o => {
+    const s = calcOrder(o);
+    return `<div class="card" onclick="openDetail(${o.id})" style="cursor:pointer;">
+      <div class="order-head"><b>#${o.id} • ${o.model}</b><b style="color:var(--success)">+${fmtMoney(s.profit)}</b></div>
+      <div class="muted">Чек: ${fmtMoney(s.total)} • Закупка: ${fmtMoney(s.partsBuy)}</div>
+    </div>`;
+  }).join('') : '<div class="card muted" style="text-align:center;">Нет закрытых заказов за этот период</div>';
+}
+
+// --- Screen 4: Settings & Backup ---
+function renderSettings() {
+  document.getElementById('presetsList').innerHTML = state.presets.map((p, i) => `
+    <div class="check-row">
+      <div style="flex:1;">${p.name}</div>
+      <strong>${fmtMoney(p.price)}</strong>
+      <button class="btn btn-sm" style="background:none; color:var(--danger);" onclick="delPreset(${i})">✕</button>
+    </div>`).join('');
+}
+async function addPreset() {
+  const n = document.getElementById('presetName').value.trim();
+  const p = Number(document.getElementById('presetPrice').value) || 0;
+  if (!n) return;
+  state.presets.push({ name: n, price: p });
+  document.getElementById('presetName').value = '';
+  document.getElementById('presetPrice').value = '';
+  await saveState(); renderSettings(); toast('Шаблон добавлен');
+}
+async function delPreset(i) { state.presets.splice(i, 1); await saveState(); renderSettings(); }
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `service-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast('Бэкап скачан (текстовые данные)');
+}
+function importBackup(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    try {
+      const parsed = JSON.parse(r.result);
+      if (!Array.isArray(parsed.orders)) throw new Error();
+      state = parsed;
+      await saveState();
+      renderOrders(); renderSettings();
+      toast('База восстановлена!');
+    } catch { toast('Ошибка: неверный файл бэкапа'); }
+  };
+  r.readAsText(file);
+  e.target.value = '';
+}
+async function resetAllData() {
+  if (!confirm('Удалить ВСЕ заказы и сбросить базу?')) return;
+  state = { orders: [], purchases: [], presets: [...DEFAULT_PRESETS], nextId: 101 };
+  await saveState();
+  renderOrders(); toast('База очищена');
+}
+
+// --- Init ---
+(async function () {
+  await initDB();
+  await loadState();
+  renderFilters();
+  renderOrders();
+})();
+</script>
+</body>
+</html>
